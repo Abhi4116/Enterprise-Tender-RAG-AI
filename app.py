@@ -18,20 +18,22 @@ def load_embedder():
 
 embed_model = load_embedder()
 
-# 3. Sidebar: API Key & PDF Upload
+# 3. Sidebar: Smart API Key (Auto-hide if Secrets configured) & PDF Upload
 with st.sidebar:
-    st.header("⚙️ Configuration")
-    # Agar Streamlit Cloud Secrets mein key ho toh automatic le lega, warna sidebar input se
     try:
-        default_key = st.secrets["GEMINI_API_KEY"]
+        api_key = st.secrets["GEMINI_API_KEY"]
     except Exception:
-        default_key = ""
+        api_key = ""
 
-    api_key = st.text_input("Google Gemini API Key", value=default_key, type="password", placeholder="AIzaSy...")
-    
-    st.divider()
+    # Sirf tabhi API Key box dikhayein jab Secrets mein key na ho (e.g., local testing)
+    if not api_key:
+        st.header("⚙️ Configuration")
+        api_key = st.text_input("Google Gemini API Key", type="password", placeholder="AIzaSy...")
+        st.divider()
+
     st.header("📂 Upload Document")
     uploaded_file = st.file_uploader("Upload a PDF Document", type=["pdf"])
+    st.info("💡 Tip: Upload any Tender, Contract, or Technical Spec PDF and ask questions in English or Hindi.")
 
 # 4. PDF Processing & FAISS Indexing Function
 def process_pdf(file):
