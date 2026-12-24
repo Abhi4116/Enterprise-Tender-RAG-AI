@@ -11,7 +11,7 @@ st.set_page_config(page_title="Enterprise Technical PDF & Tender AI", page_icon=
 st.title("📄 Enterprise Technical Spec & Tender RAG Assistant")
 st.caption("Upload any Technical Specification, SOP, or Tender PDF and ask grounded questions with exact Page Citations.")
 
-# 2. Cache Embedding Model (Taaki app fast chale aur baar-baar reload na ho)
+# 2. Cache Embedding Model
 @st.cache_resource
 def load_embedder():
     return SentenceTransformer('all-MiniLM-L6-v2')
@@ -25,7 +25,6 @@ with st.sidebar:
     except Exception:
         api_key = ""
 
-    # Sirf tabhi API Key box dikhayein jab Secrets mein key na ho (e.g., local testing)
     if not api_key:
         st.header("⚙️ Configuration")
         api_key = st.text_input("Google Gemini API Key", type="password", placeholder="AIzaSy...")
@@ -63,7 +62,6 @@ def process_pdf(file):
     
     return index, metadata, len(reader.pages), len(chunks)
 
-# Process uploaded PDF only once per file
 if uploaded_file is not None:
     if "current_file" not in st.session_state or st.session_state.current_file != uploaded_file.name:
         with st.spinner("Indexing PDF into Vector Database..."):
@@ -71,14 +69,13 @@ if uploaded_file is not None:
             st.session_state.index = index
             st.session_state.metadata = metadata
             st.session_state.current_file = uploaded_file.name
-            st.session_state.messages = []  # Nayi file par chat reset
+            st.session_state.messages = []
         st.sidebar.success(f"✅ Indexed {num_pages} pages ({num_chunks} chunks)!")
 
 # 5. Chat Interface
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# Purani chat history display karein
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
@@ -87,19 +84,16 @@ for msg in st.session_state.messages:
                 for src in msg["sources"]:
                     st.markdown(f"**Page {src['page']}:** {src['text']}")
 
-# User ka naya sawaal
 if prompt := st.chat_input("Ask a question about your PDF (e.g., What is the EMD amount and payment terms?)"):
     if not api_key:
-        st.error("⚠️ Please enter your Google Gemini API Key in the left sidebar first.")
+        st.error("⚠️ Please configure your Google Gemini API Key first.")
     elif "index" not in st.session_state:
         st.warning("⚠️ Please upload a PDF document in the left sidebar first.")
     else:
-        # User message show & save karein
         st.session_state.messages.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
             st.markdown(prompt)
             
-        # Retrieval + Generation
         with st.chat_message("assistant"):
             with st.spinner("Searching document & generating grounded answer..."):
                 q_vec = embed_model.encode([prompt])
@@ -112,6 +106,8 @@ if prompt := st.chat_input("Ask a question about your PDF (e.g., What is the EMD
 Answer strictly using ONLY the provided document context.
 - Always cite exact Page Number(s) in your answer.
 - Use clear bullet points for clauses, numbers, and specifications.
+- If the answer is not in the context, state clearly: 'This information is not mentioned in the uploaded document.'"""
+
                 try:
                     client = genai.Client(api_key=api_key.strip())
                     response = client.models.generate_content(
@@ -126,6 +122,8 @@ Answer strictly using ONLY the provided document context.
                 except Exception as e:
                     st.error(f"⚠️ Gemini Error: {str(e)}")
                     st.stop()
+
+                st.markdown(answer_text)
                 with st.expander("🔍 View Exact Source Excerpts & Page Numbers"):
                     for src in retrieved_sources:
                         st.markdown(f"**Page {src['page']}:** {src['text']}")
