@@ -103,9 +103,15 @@ Answer strictly using ONLY the provided document context.
 - If the answer is not in the context, state clearly: 'This information is not mentioned in the uploaded document.'"""
 
                 try:
+                try:
                     client = Groq(api_key=api_key.strip())
+                    # Free plan par active default model, aur fallback ke liye live model list
+                    preferred_models = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
+                    available = [m.id for m in client.models.list().data]
+                    chosen_model = next((m for m in preferred_models if m in available), available[0])
+
                     chat_completion = client.chat.completions.create(
-                        model="llama-3.1-8b-instant",
+                        model=chosen_model,
                         messages=[
                             {"role": "system", "content": system_instruction},
                             {"role": "user", "content": f"Context:\n{context_block}\n\nQuestion: {prompt}"}
