@@ -103,7 +103,6 @@ Answer strictly using ONLY the provided document context.
 - If the answer is not in the context, state clearly: 'This information is not mentioned in the uploaded document.'"""
 
                 try:
-                try:
                     client = Groq(api_key=api_key.strip())
                     # Free plan par active default model, aur fallback ke liye live model list
                     preferred_models = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
