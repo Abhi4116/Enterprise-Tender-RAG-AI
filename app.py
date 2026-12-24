@@ -105,7 +105,7 @@ Answer strictly using ONLY the provided document context.
                 try:
                     client = Groq(api_key=api_key.strip())
                     chat_completion = client.chat.completions.create(
-                        model="llama-3.3-70b-versatile",
+                        model="llama-3.1-8b-instant",
                         messages=[
                             {"role": "system", "content": system_instruction},
                             {"role": "user", "content": f"Context:\n{context_block}\n\nQuestion: {prompt}"}
