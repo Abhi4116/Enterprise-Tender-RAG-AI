@@ -3,4 +3,4 @@ pypdf
 sentence-transformers
 faiss-cpu
 numpy
-google-genai
+groq
