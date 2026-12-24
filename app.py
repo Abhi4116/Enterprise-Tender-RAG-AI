@@ -3,38 +3,33 @@ from pypdf import PdfReader
 from sentence_transformers import SentenceTransformer
 import faiss
 import numpy as np
-from google import genai
-from google.genai import types
+from groq import Groq
 
-# 1. Page Configuration
 st.set_page_config(page_title="Enterprise Technical PDF & Tender AI", page_icon="📄", layout="wide")
 st.title("📄 Enterprise Technical Spec & Tender RAG Assistant")
 st.caption("Upload any Technical Specification, SOP, or Tender PDF and ask grounded questions with exact Page Citations.")
 
-# 2. Cache Embedding Model
 @st.cache_resource
 def load_embedder():
     return SentenceTransformer('all-MiniLM-L6-v2')
 
 embed_model = load_embedder()
 
-# 3. Sidebar: Smart API Key (Auto-hide if Secrets configured) & PDF Upload
 with st.sidebar:
     try:
-        api_key = st.secrets["GEMINI_API_KEY"]
+        api_key = st.secrets["GROQ_API_KEY"]
     except Exception:
         api_key = ""
 
     if not api_key:
         st.header("⚙️ Configuration")
-        api_key = st.text_input("Google Gemini API Key", type="password", placeholder="AIzaSy...")
+        api_key = st.text_input("Groq API Key", type="password", placeholder="gsk_...")
         st.divider()
 
     st.header("📂 Upload Document")
     uploaded_file = st.file_uploader("Upload a PDF Document", type=["pdf"])
-    st.info("💡 Tip: Upload any Tender, Contract, or Technical Spec PDF and ask questions in English or Hindi.")
+    st.info("💡 Upload any Tender, Contract, or Technical Spec PDF and ask questions in English or Hindi.")
 
-# 4. PDF Processing & FAISS Indexing Function
 def process_pdf(file):
     reader = PdfReader(file)
     chunks = []
@@ -72,7 +67,6 @@ if uploaded_file is not None:
             st.session_state.messages = []
         st.sidebar.success(f"✅ Indexed {num_pages} pages ({num_chunks} chunks)!")
 
-# 5. Chat Interface
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
@@ -84,9 +78,9 @@ for msg in st.session_state.messages:
                 for src in msg["sources"]:
                     st.markdown(f"**Page {src['page']}:** {src['text']}")
 
-if prompt := st.chat_input("Ask a question about your PDF (e.g., What is the EMD amount and payment terms?)"):
+if prompt := st.chat_input("Ask a question about your PDF..."):
     if not api_key:
-        st.error("⚠️ Please configure your Google Gemini API Key first.")
+        st.error("⚠️ Please configure your Groq API Key first.")
     elif "index" not in st.session_state:
         st.warning("⚠️ Please upload a PDF document in the left sidebar first.")
     else:
@@ -109,18 +103,18 @@ Answer strictly using ONLY the provided document context.
 - If the answer is not in the context, state clearly: 'This information is not mentioned in the uploaded document.'"""
 
                 try:
-                    client = genai.Client(api_key=api_key.strip())
-                    response = client.models.generate_content(
-                        model="gemini-2.5-flash",
-                        contents=f"Context:\n{context_block}\n\nQuestion: {prompt}",
-                        config=types.GenerateContentConfig(
-                            system_instruction=system_instruction,
-                            temperature=0.1,
-                        )
+                    client = Groq(api_key=api_key.strip())
+                    chat_completion = client.chat.completions.create(
+                        model="llama-3.3-70b-versatile",
+                        messages=[
+                            {"role": "system", "content": system_instruction},
+                            {"role": "user", "content": f"Context:\n{context_block}\n\nQuestion: {prompt}"}
+                        ],
+                        temperature=0.1,
                     )
-                    answer_text = response.text
+                    answer_text = chat_completion.choices[0].message.content
                 except Exception as e:
-                    st.error(f"⚠️ Gemini Error: {str(e)}")
+                    st.error(f"⚠️ AI Error: {str(e)}")
                     st.stop()
 
                 st.markdown(answer_text)
