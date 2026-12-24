@@ -5,8 +5,8 @@ import faiss
 import numpy as np
 from groq import Groq
 
-st.set_page_config(page_title="Enterprise Technical PDF & Tender AI", page_icon="📄", layout="wide")
-st.title("📄 Enterprise Technical Spec & Tender RAG Assistant")
+st.set_page_config(page_title="GLD HELP DESK ASSISTANT", page_icon="📄", layout="wide")
+st.title("🤖 GLD HELP DESK ASSISTANT")
 st.caption("Upload any Technical Specification, SOP, or Tender PDF and ask grounded questions with exact Page Citations.")
 
 @st.cache_resource
