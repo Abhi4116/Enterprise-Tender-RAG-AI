@@ -112,20 +112,20 @@ if prompt := st.chat_input("Ask a question about your PDF (e.g., What is the EMD
 Answer strictly using ONLY the provided document context.
 - Always cite exact Page Number(s) in your answer.
 - Use clear bullet points for clauses, numbers, and specifications.
-- If the answer is not in the context, state clearly: 'This information is not mentioned in the uploaded document.'"""
-
-                client = genai.Client(api_key=api_key.strip())
-                response = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
-                    contents=f"Context:\n{context_block}\n\nQuestion: {prompt}",
-                    config=types.GenerateContentConfig(
-                        system_instruction=system_instruction,
-                        temperature=0.1,
+                try:
+                    client = genai.Client(api_key=api_key.strip())
+                    response = client.models.generate_content(
+                        model="gemini-2.5-flash",
+                        contents=f"Context:\n{context_block}\n\nQuestion: {prompt}",
+                        config=types.GenerateContentConfig(
+                            system_instruction=system_instruction,
+                            temperature=0.1,
+                        )
                     )
-                )
-                
-                answer_text = response.text
-                st.markdown(answer_text)
+                    answer_text = response.text
+                except Exception as e:
+                    st.error(f"⚠️ Gemini Error: {str(e)}")
+                    st.stop()
                 with st.expander("🔍 View Exact Source Excerpts & Page Numbers"):
                     for src in retrieved_sources:
                         st.markdown(f"**Page {src['page']}:** {src['text']}")
